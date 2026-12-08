@@ -39,7 +39,8 @@ allowBuilds:
 
 # These force patched versions of transitive packages whose direct parent still declares a vulnerable range, each
 # bounded INSIDE the vulnerable package's own major so the fix stays a patch/minor for the requester: find-my-way +
-# fast-uri (fastify/ajv, HTTP/2 DDoS + host-confusion/SSRF); brace-expansion 1/2/5, js-yaml 4, nanoid 3, postcss,
+# fast-uri (fastify/ajv, HTTP/2 DDoS + host-confusion/SSRF); websocket-driver 0.8 (faye-websocket under
+# firebase-admin's database, DoS + memory-exhaustion); brace-expansion 1/2/5, js-yaml 4, nanoid 3, postcss,
 # source-map-js 1 (eslint, minimatch, glob, vite DoS + path-traversal advisories; postcss 8.5.28 still declares
 # a vulnerable source-map-js range); protobufjs 7 (grpc/firebase, proto-parse DoS); deepmerge-ts (html-to-text stack
 # exhaustion); uuid 9/10 (gaxios, dockerode - missing buffer bounds check); @fastify/busboy 3 and @grpc/grpc-js 1
@@ -48,7 +49,7 @@ allowBuilds:
 overrides:
   find-my-way: ">=9.9.0 <10"
   fast-uri: ">=3.1.9 <4"
-  websocket-driver@<0.7.5: "^0.7.5"
+  websocket-driver@<0.8.3: ">=0.8.3 <0.9"
   form-data@<2.5.6: "^2.5.6"
   brace-expansion@1: ">=1.1.21 <2"
   brace-expansion@2: ">=2.1.6 <3"
@@ -77,3 +78,11 @@ auditConfig:
     # AbortSignal to bound a walk. Remove once the lockfile resolves glob >=14.0.2 and minimatch >=11.0.1 everywhere.
     - GHSA-g3hv-75wg-m249
     - GHSA-3g3m-2fjr-6pw4
+    # minimatch's escape() output matching more or less than its literal input and glob skipping an absolute
+    # `ignore` pattern when the root path contains braces, fixed only in the new majors (minimatch 11.0.8, glob
+    # 14.0.6) that no parent accepts yet. In production they arrive only under firebase-admin's firestore
+    # (google-gax and gaxios > rimraf 5 > glob 10 > minimatch), which the API never loads: it imports just
+    # firebase-admin/app and firebase-admin/messaging. Everywhere else they are dev tooling matching patterns
+    # written in this repo. Remove once the lockfile resolves glob >=14.0.6 and minimatch >=11.0.8 everywhere.
+    - GHSA-c859-jr93-m5j4
+    - GHSA-c6wh-w8c3-cv3g
